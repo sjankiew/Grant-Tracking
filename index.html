@@ -137,7 +137,8 @@ window.onerror = function(msg, url, lineNo, columnNo, error) {
 };
 
 // ======== ใส่ URL GAS Web App (/exec) ========
-const API_URL = "https://script.google.com/macros/s/AKfycbxW2HESXQGHsqEA4CdVXm-w6kye1d1RrvwEWsVYysY7TwB4iE2Mgqve_1KXj2GQF6VX/exec";
+const API_URL = "https://script.google.com/macros/s/AKfycbydPPmu165ezpm8FI6oDIsd_HOuI8sNQihRE_Z7NGJix_IdOcHxBM2LJuso7vDf9BE1/exec";
+
 
 // ======== STATE ========
 let S = { user:null, token:null, projects:[], budget:[], due:[], users:[], page:"dash" };
@@ -179,26 +180,38 @@ async function doLogin(){
  const password = document.getElementById("pwd").value;
  if(!userId||!password){ errEl.textContent="กรุณากรอกข้อมูลให้ครบ"; return; }
  try {
-   // แสดงสถานะว่ากำลังโหลด
+   // แสดงสถานะปุ่มตอนกดเข้าสู่ระบบ
    const btn = document.querySelector("#login .btn");
    if(btn) { btn.textContent = "กำลังเข้าสู่ระบบ..."; btn.style.opacity = "0.7"; }
    
    const r = await api("login", {userId, password});
    
    if(btn) { btn.textContent = "เข้าสู่ระบบ"; btn.style.opacity = "1"; }
-   if(!r.ok){ errEl.textContent = r.error||"เข้าสู่ระบบไม่สำเร็จ"; return; }
+   if(!r.ok){ errEl.textContent = r.error||"รหัสผู้ใช้หรือรหัสผ่านไม่ถูกต้อง"; return; }
+   
    S.user = r.user; S.token = r.token;
    const menu = MENUS[r.user.role]||[]; S.page = menu[0] ? menu[0][0] : "dash";
+   
+   // สลับหน้าจอจาก Login ไปหน้า App
    document.getElementById("login").classList.add("hidden");
    document.getElementById("app").classList.remove("hidden");
    document.getElementById("whoName").textContent = r.user.name;
    document.getElementById("whoRole").textContent = r.user.roleLabel;
    
-   // รอโหลดข้อมูลทั้งหมดให้เสร็จก่อนสร้างเมนูและแสดงผล ป้องกัน Error จากข้อมูลที่ยังมาไม่ถึง
-   await loadData(true); 
+   // 1. สั่งวาดเมนูซ้ายและโครงสร้างหน้าจอทันที (ผู้ใช้จะเห็นหน้าจอโหลด)
+   buildNav(); 
+   render();
+   
+   // 2. ปล่อยให้โหลดข้อมูลจาก Google Sheets เบื้องหลัง
+   loadData(true); 
+   
  } catch(e){ 
    const btn = document.querySelector("#login .btn");
    if(btn) { btn.textContent = "เข้าสู่ระบบ"; btn.style.opacity = "1"; }
+   
+   // ถ้า Error ให้เด้งกลับมาหน้า Login เพื่อโชว์ข้อความ
+   document.getElementById("app").classList.add("hidden");
+   document.getElementById("login").classList.remove("hidden");
    errEl.textContent = "การเชื่อมต่อขัดข้อง กรุณาลองใหม่: " + e.message; 
  }
 }

@@ -3,9 +3,11 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>ระบบติดตามสถานะทุนวิจัย</title>
+<title>ระบบบริหารจัดการและติดตามทุนวิจัย</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Noto+Serif+Thai:wght@600;700&display=swap" rel="stylesheet">
+<!-- เพิ่มไลบรารี Chart.js สำหรับการสร้างกราฟ -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <style>
   :root{
     --ivory:#FAF7F0;--paper:#FFFFFF;--ink:#1F2933;--muted:#6B7280;
@@ -22,7 +24,7 @@
   .btn.danger{background:var(--red);}
   .btn.amber{background:var(--amber);}
   .btn.green{background:var(--green);}
-  input,select{font-family:inherit;font-size:14px;padding:9px 11px;border:1px solid var(--line);border-radius:8px;width:100%;background:#fff;}
+  input,select,textarea{font-family:inherit;font-size:14px;padding:9px 11px;border:1px solid var(--line);border-radius:8px;width:100%;background:#fff;}
   label{font-size:12px;color:var(--muted);font-weight:600;display:block;margin-bottom:4px;}
   .hidden{display:none!important;}
   .card{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:18px;}
@@ -34,21 +36,23 @@
   #login h1{color:var(--oxblood);font-size:22px;margin-bottom:4px;}
   .quick{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px;}
   .quick button{background:var(--ivory);border:1px solid var(--line);color:var(--ink);padding:8px;font-size:12px;font-weight:600;}
-  /* App shell */
-  #app{display:grid;grid-template-columns:230px 1fr;min-height:100vh;}
-  #side{background:#22303C;color:#D7DEE4;padding:18px 12px;display:flex;flex-direction:column;}
+  
+  /* App shell (ปรับความสูงให้พอดีจอ และเพิ่ม Scrollbar ให้เนื้อหา) */
+  #app{display:grid;grid-template-columns:230px 1fr;height:100vh;}
+  #side{background:#22303C;color:#D7DEE4;padding:18px 12px;display:flex;flex-direction:column;overflow-y:auto;}
   #side h2{color:#fff;font-size:16px;padding:0 8px 14px;}
   #side .nav{padding:10px 12px;border-radius:8px;color:#C3CCD4;font-weight:600;display:flex;justify-content:space-between;align-items:center;margin-bottom:2px;cursor:pointer;}
   #side .nav:hover{background:#2C3D4B;}
   #side .nav.active{background:var(--blue);color:#fff;}
   #side .nav .n{background:var(--amber);color:#000;border-radius:999px;font-size:11px;padding:0 7px;}
   #side .who{margin-top:auto;font-size:12px;color:#9AA7B1;padding:10px 8px;border-top:1px solid #33424F;}
-  #main{padding:22px 26px;overflow:auto;}
+  #main{padding:22px 26px;overflow-y:auto;height:100vh;}
+  
   .topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;}
   .grid{display:grid;gap:14px;}
   .kpis{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));}
   .kpi .v{font-size:24px;font-weight:700;font-family:"Noto Serif Thai",serif;}
-  .kpi .l{font-size:12px;color:var(--muted);}
+  .kpi .l{font-size:12px;color:var(--muted);margin-top:4px;}
   table{width:100%;border-collapse:collapse;background:#fff;}
   th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);font-size:13px;}
   th{color:var(--muted);font-size:12px;}
@@ -57,7 +61,7 @@
   .bar>i{display:block;height:100%;background:var(--blue);}
   /* Drawer */
   #scrim{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:10;}
-  #drawer{position:fixed;top:0;right:0;height:100vh;width:520px;max-width:92vw;background:#fff;box-shadow:-8px 0 24px rgba(0,0,0,.15);overflow:auto;padding:22px;z-index:11;}
+  #drawer{position:fixed;top:0;right:0;height:100vh;width:520px;max-width:92vw;background:#fff;box-shadow:-8px 0 24px rgba(0,0,0,.15);overflow-y:auto;padding:22px;z-index:11;}
   .sect{margin-top:18px;}
   .sect h3{font-size:14px;color:var(--oxblood);margin-bottom:8px;border-bottom:1px solid var(--line);padding-bottom:6px;}
   .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
@@ -71,7 +75,7 @@
   @keyframes spin{to{transform:rotate(360deg);}}
   /* Modal */
   .modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20;display:flex;align-items:center;justify-content:center;padding:16px;}
-  .modal{background:#fff;border-radius:16px;width:100%;max-width:580px;max-height:90vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.2);}
+  .modal{background:#fff;border-radius:16px;width:100%;max-width:580px;max-height:90vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.2);}
   .modal-header{display:flex;justify-content:space-between;align-items:center;padding:20px 24px 16px;border-bottom:1px solid var(--line);}
   .modal-header h2{font-size:18px;color:var(--oxblood);}
   .modal-body{padding:20px 24px;}
@@ -82,7 +86,7 @@
   .reviewer-card{border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px;background:var(--ivory);}
   .reviewer-card .rc-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-weight:600;font-size:13px;color:var(--oxblood);}
   .section-label{font-size:13px;font-weight:700;color:var(--ink);margin:18px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line);}
-  input:focus,select:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(43,95,138,.12);}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(43,95,138,.12);}
   .btn-icon{background:transparent;border:1px solid var(--line);color:var(--red);padding:4px 10px;font-size:12px;border-radius:6px;}
   .btn-icon:hover{background:#fff0f0;}
   .saving{opacity:.6;pointer-events:none;}
@@ -92,15 +96,13 @@
 
 <div id="login">
   <div class="box card">
-    <h1>ระบบติดตามสถานะทุนวิจัย</h1>
+    <h1>ระบบบริหารจัดการและติดตามทุนวิจัย</h1>
     <p class="muted" style="margin-top:0">งานวิจัยและบริการวิชาการ</p>
     <div style="margin-bottom:10px"><label>ชื่อผู้ใช้</label><input id="uid" value=""/></div>
     <div style="margin-bottom:12px"><label>รหัสผ่าน</label><input id="pwd" type="password" value="" onkeydown="if(event.key==='Enter')doLogin()"/></div>
     <button class="btn" style="width:100%" onclick="doLogin()">เข้าสู่ระบบ</button>
     <div id="loginerr" class="err"></div>
     <div style="text-align: center; margin-top: 24px;">
-   <!-- คำแนะนำ: ให้อัปโหลดรูป k orn logo.jpeg ขึ้น Google Drive, เปิดสิทธิ์แชร์เป็น 'ทุกคนที่มีลิงก์',
-   แล้วนำ ID ของรูปมาต่อท้าย URL ด้านล่างนี้ (แทนที่คำว่า YOUR_FILE_ID) -->
    <img src="https://lh3.googleusercontent.com/d/1XTpzYxpx74Y3QW5PCddB5kruJDr6ZlQ1" alt="Logo" style="max-width: 100%; height: auto; max-height: 120px;">
  </div>
 </div>
@@ -125,9 +127,8 @@
 <div id="scrim" class="hidden" onclick="closeDrawer()"></div>
 <div id="drawer" class="hidden"></div>
 
-
 <script>
-// ======== 1. ส่วนของการจัดการ Cache (ที่หายไป) ========
+// ======== 1. ส่วนของการจัดการ Cache ========
 const CACHE_TTL = 60000;
 let _cache = {};
 function cacheGet(k){ const c=_cache[k]; return (c && Date.now()-c.t < CACHE_TTL) ? c.v : null; }
@@ -146,31 +147,45 @@ window.onunhandledrejection = function(e) {
 // ======== ใส่ URL GAS Web App (/exec) ========
 const API_URL = "https://script.google.com/macros/s/AKfycbydPPmu165ezpm8FI6oDIsd_HOuI8sNQihRE_Z7NGJix_IdOcHxBM2LJuso7vDf9BE1/exec";
 
-
 // ======== STATE ========
 let S = { user:null, token:null, projects:[], budget:[], due:[], users:[], page:"dash" };
+let overviewSelectedYear = new Date().getFullYear() + 543;
 
 // ======== UTILS ========
 const fmtBaht = n => Number(n||0).toLocaleString("th-TH",{maximumFractionDigits:0});
 const fmtDate = s => s ? new Date(s).toLocaleDateString("th-TH",{day:"numeric",month:"short",year:"numeric"}) : "—";
 const esc = s => String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
+const toInputDate = s => {
+  if (!s) return "";
+  const d = new Date(s);
+  if (isNaN(d.getTime())) return "";
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+};
+
 const STATUS_COLOR = {
-  "ทำสัญญาแล้ว":"var(--blue)","รายงานความก้าวหน้าครั้งที่ 1":"var(--blue)",
+  "ทำสัญญาแล้ว":"#2B5F8A","รายงานความก้าวหน้าครั้งที่ 1":"#1C4366",
   "ส่งเล่มสมบูรณ์":"var(--violet)","รอการประเมิน":"var(--amber)",
   "ปิดโครงการ":"var(--green)","ยุติโครงการ":"var(--grey)","รอคืนเงิน":"var(--red)"
 };
-const HEALTH_COLOR = {"ปกติ":"var(--green)","ใกล้กำหนด":"var(--amber)","ล่าช้า":"var(--red)","เสร็จสิ้น":"var(--grey)"};
+const HEALTH_COLOR = {"ปกติ":"#2E7D5B","ใกล้กำหนด":"var(--amber)","ล่าช้า":"#C0392B","เสร็จสิ้น":"var(--grey)"};
 const statusBadge = s => `<span class="badge" style="background:${STATUS_COLOR[s]||'var(--grey)'}">${esc(s)}</span>`;
 const healthBadge = h => `<span class="pill" style="color:${HEALTH_COLOR[h]||'var(--grey)'};border-color:${HEALTH_COLOR[h]||'var(--grey)'}">${esc(h)}</span>`;
 const kpi = (v,l,c) => `<div class="card kpi"><div class="v" style="color:${c||'var(--ink)'}">${v}</div><div class="l">${l}</div></div>`;
 const loading = () => `<div class="loading"><div class="spinner"></div>กำลังโหลด...</div>`;
 
-// ======== API ========
+function getBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.readAsDataURL(file);
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = error => reject(error);
+  });
+}
 
+// ======== API ========
 async function api(action, payload={}) {
   const url = new URL(API_URL);
-  // เปลี่ยนเป็น POST เพื่อรองรับข้อมูลขนาดใหญ่ และป้องกัน Error
   const res = await fetch(url.toString(), {
     method: "POST",
     redirect: "follow",
@@ -194,9 +209,7 @@ async function doLogin(){
  const btn = document.querySelector("#login .btn");
  try {
    if(btn) { btn.textContent = "กำลังตรวจสอบ..."; btn.disabled = true; btn.style.opacity = "0.7"; }
-   
    const r = await api("login", {userId, password});
-   
    if(btn) { btn.textContent = "เข้าสู่ระบบ"; btn.disabled = false; btn.style.opacity = "1"; }
    if(!r.ok){ errEl.textContent = r.error||"รหัสผู้ใช้หรือรหัสผ่านไม่ถูกต้อง"; return; }
    
@@ -213,7 +226,6 @@ async function doLogin(){
    buildNav(); 
    render();
    await loadData(true); 
-   
  } catch(e){ 
    if(btn) { btn.textContent = "เข้าสู่ระบบ"; btn.disabled = false; btn.style.opacity = "1"; }
    document.getElementById("app").classList.add("hidden");
@@ -233,12 +245,11 @@ function logout(){
 // ======== NAV ========
 const MENUS = {
   admin:   [["dash","Dashboard"],["projects","โครงการวิจัย"],["budget","งบประมาณรายปี"],["reminders","การติดตาม/แจ้งเตือน"],["evals","การประเมิน"],["users","จัดการผู้ใช้"]],
-  staff:   [["dash","Dashboard"],["projects","โครงการวิจัย"],["budget","งบประมาณรายปี"],["reminders","การติดตาม/แจ้งเตือน"],["evals","การประเมิน"]],
+  staff:   [["dash","Dashboard"],["projects","โครงการวิจัย"],["budget","งบประมาณรายปี"],["reminders","การติดตาม/แจ้งเตือน"],["evals","การประเมิน"],["overview","ภาพรวมผู้บริหาร"]],
   dean:    [["overview","ภาพรวมผู้บริหาร"]],
   reviewer:[["myreviews","งานประเมินของฉัน"]]
 };
 
-// buildNav ไม่แตะ S.page เลย — แค่ highlight เมนูที่ active
 function buildNav(){
   const menu = MENUS[S.user.role]||[];
   document.getElementById("nav").innerHTML = menu.map(([k,label])=>{
@@ -247,14 +258,13 @@ function buildNav(){
   }).join("");
 }
 
-// go เปลี่ยน page แล้ว rebuild nav + render — ไม่มีการ reset
 function go(page){
   S.page = page;
   buildNav();
   render();
 }
 
-// ======== DATA LOADING (แยกออกจาก render เพื่อความเร็ว) ========
+// ======== DATA LOADING ========
 async function loadData(forceRefresh=false){
  if(forceRefresh) cacheClear();
  try {
@@ -280,7 +290,6 @@ async function loadData(forceRefresh=false){
      console.error("loadData error:", err);
  }
 }
-
 async function refresh(){ await loadData(true); }
 
 // ======== RENDER ========
@@ -296,13 +305,10 @@ const VIEW_FN = {
 };
 
 function destroyCharts(){ 
-  try {
-    if(typeof Chart!=='undefined' && Chart.helpers && Chart.instances){ 
-      Chart.helpers.each(Chart.instances, function(instance){ instance.destroy(); }); 
-    } 
-  } catch(e) {
-    console.warn("Chart cleanup skipped");
-  } 
+  if(window.overviewCharts && window.overviewCharts.length > 0){
+      window.overviewCharts.forEach(c => c.destroy());
+      window.overviewCharts = [];
+  }
 }
 
 function render(){
@@ -317,11 +323,12 @@ function render(){
 function projectTable(list){
   if(!list.length) return `<p class="muted">ไม่มีข้อมูล</p>`;
   return `<table><thead><tr>
-    <th>รหัส</th><th>ชื่อโครงการ</th><th>หัวหน้า</th>
+    <th>รหัสระบบ</th><th>เลขโครงการ</th><th>ชื่อโครงการ</th><th>หัวหน้า</th>
     <th>สถานะ</th><th>สุขภาพ</th><th>กำหนดถัดไป</th>
   </tr></thead><tbody>${list.map(p=>`
     <tr class="click" onclick="openDrawer('${p.id}')">
       <td><b>${esc(p.id)}</b></td>
+      <td><span class="pill" style="color:var(--blue);border-color:var(--line)">${esc(p.projectNo || "—")}</span></td>
       <td>${esc(p.title)}</td>
       <td>${esc(p.pi)}</td>
       <td>${statusBadge(p.status)}</td>
@@ -346,6 +353,121 @@ function viewDash(v){
       ${kpi(fmtBaht(paid)+" ฿","เบิกจ่ายสะสม")}
     </div>
     <div class="card">${projectTable(P)}</div>`;
+}
+
+function viewOverview(v){
+  if(!S.projects.length && !S.budget.length){ v.innerHTML=loading(); return; }
+  
+  let years = new Set([...S.projects.map(p=>p.budgetYear), ...S.budget.map(b=>b.year)]);
+  years = Array.from(years).filter(y=>y).sort((a,b)=>b-a);
+  if(!years.includes(overviewSelectedYear) && years.length > 0) {
+      overviewSelectedYear = years[0];
+  }
+
+  v.innerHTML = `
+    <div style="display:flex; align-items:center; gap:10px; margin-bottom:16px;">
+        <label style="margin:0; font-size:14px; color:var(--ink)">ปีงบประมาณ:</label>
+        <select onchange="overviewSelectedYear=Number(this.value); renderDeanDashboard();" style="width:120px;">
+            ${years.map(y=>`<option value="${y}" ${y===overviewSelectedYear?'selected':''}>${y}</option>`).join("")}
+        </select>
+    </div>
+    <div id="deanContent"></div>
+  `;
+  renderDeanDashboard();
+}
+
+function renderDeanDashboard() {
+  const content = document.getElementById("deanContent");
+  if(!content) return;
+  
+  const P = S.projects.filter(p => p.budgetYear === overviewSelectedYear);
+  const B = S.budget.find(b => b.year === overviewSelectedYear) || {allocated:0, committed:0, paid:0};
+
+  const totalProj = P.length;
+  const closedProj = P.filter(p=>p.status==="ปิดโครงการ").length;
+  const lateProj = P.filter(p=>p.health==="ล่าช้า").length;
+
+  const statusCounts = {};
+  P.forEach(p => statusCounts[p.status] = (statusCounts[p.status]||0)+1);
+
+  const healthCounts = {};
+  P.forEach(p => healthCounts[p.health] = (healthCounts[p.health]||0)+1);
+
+  const projPerYear = {};
+  S.projects.forEach(p => { if(p.budgetYear) projPerYear[p.budgetYear] = (projPerYear[p.budgetYear]||0)+1; });
+  const sortedYears = Object.keys(projPerYear).sort();
+
+  destroyCharts();
+
+  content.innerHTML = `
+    <div class="grid" style="grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:14px; margin-bottom:16px;">
+        ${kpi(totalProj, `โครงการในปี ${overviewSelectedYear}`)}
+        ${kpi(closedProj, "ปิดโครงการแล้ว", "var(--green)")}
+        ${kpi(lateProj, "ล่าช้า", "var(--red)")}
+        ${kpi(fmtBaht(B.allocated)+" ฿", "งบจัดสรร")}
+        ${kpi(fmtBaht(B.committed)+" ฿", "งบผูกพัน", "var(--amber)")}
+        ${kpi(fmtBaht(B.paid)+" ฿", "เบิกจ่าย", "var(--green)")}
+    </div>
+    <div class="grid" style="grid-template-columns:1fr 1fr; gap:14px; margin-bottom:16px;">
+        <div class="card" style="text-align:center;">
+            <h3 style="font-size:14px; margin-bottom:14px; color:var(--oxblood); text-align:left;">📊 สถานะโครงการ</h3>
+            <div style="position:relative; height:240px; width:100%; display:flex; justify-content:center;">
+                <canvas id="chartStatus"></canvas>
+            </div>
+        </div>
+        <div class="card" style="text-align:center;">
+            <h3 style="font-size:14px; margin-bottom:14px; color:var(--oxblood); text-align:left;">❤️ สุขภาพโครงการ</h3>
+            <div style="position:relative; height:240px; width:100%; display:flex; justify-content:center;">
+                <canvas id="chartHealth"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="grid" style="grid-template-columns:1fr 1fr; gap:14px; margin-bottom:16px;">
+        <div class="card">
+            <h3 style="font-size:14px; margin-bottom:14px; color:var(--oxblood);">💰 งบประมาณของปี</h3>
+            <div style="position:relative; height:220px; width:100%;">
+                <canvas id="chartBudget"></canvas>
+            </div>
+        </div>
+        <div class="card">
+            <h3 style="font-size:14px; margin-bottom:14px; color:var(--oxblood);">📈 จำนวนโครงการรายปี (ทุกปี)</h3>
+            <div style="position:relative; height:220px; width:100%;">
+                <canvas id="chartAllYears"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="card">
+        <h3 style="margin-bottom:14px; color:var(--oxblood);">รายละเอียดสถานะ (ปี ${overviewSelectedYear})</h3>
+        <table>
+            <thead><tr>
+                <th style="width:220px">สถานะ</th>
+                <th style="width:100px">จำนวน</th>
+                <th style="width:100px">สัดส่วน</th>
+                <th>กราฟ</th>
+            </tr></thead>
+            <tbody>
+                ${Object.entries(statusCounts).map(([s,n])=>{
+                    const pct = totalProj ? Math.round((n/totalProj)*100) : 0;
+                    return `<tr>
+                        <td>${statusBadge(s)}</td>
+                        <td><b>${n}</b></td>
+                        <td>${pct}%</td>
+                        <td><div class="bar" style="background:var(--ivory);"><i style="width:${pct}%; background:${STATUS_COLOR[s]||'var(--blue)'}"></i></div></td>
+                    </tr>`;
+                }).join("")}
+            </tbody>
+        </table>
+    </div>
+  `;
+
+  setTimeout(() => {
+      Chart.defaults.font.family = "'IBM Plex Sans Thai', sans-serif";
+      const c1 = new Chart(document.getElementById('chartStatus'), { type: 'pie', data: { labels: Object.keys(statusCounts), datasets: [{ data: Object.values(statusCounts), backgroundColor: Object.keys(statusCounts).map(s=>STATUS_COLOR[s]||'#ccc'), borderWidth: 1 }] }, options: { maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { boxWidth: 12 } } } } });
+      const c2 = new Chart(document.getElementById('chartHealth'), { type: 'doughnut', data: { labels: Object.keys(healthCounts), datasets: [{ data: Object.values(healthCounts), backgroundColor: Object.keys(healthCounts).map(h=>HEALTH_COLOR[h]||'#ccc'), borderWidth: 1 }] }, options: { maintainAspectRatio: false, cutout: '60%', plugins: { legend: { position: 'bottom', labels: { boxWidth: 12 } } } } });
+      const c3 = new Chart(document.getElementById('chartBudget'), { type: 'bar', data: { labels: [String(overviewSelectedYear)], datasets: [ { label: 'จัดสรร', data: [B.allocated], backgroundColor: '#2B5F8A' }, { label: 'ผูกพัน', data: [B.committed], backgroundColor: '#C98A12' }, { label: 'เบิกจ่าย', data: [B.paid], backgroundColor: '#2E7D5B' } ] }, options: { maintainAspectRatio: false, plugins: { legend: { position: 'top', labels: { boxWidth: 12 } } } } });
+      const c4 = new Chart(document.getElementById('chartAllYears'), { type: 'bar', data: { labels: sortedYears, datasets: [{ label: 'จำนวนโครงการ', data: sortedYears.map(y=>projPerYear[y]), backgroundColor: '#5B4B8A' }] }, options: { maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } } });
+      window.overviewCharts = [c1, c2, c3, c4];
+  }, 100);
 }
 
 function viewProjects(v){
@@ -435,8 +557,6 @@ function viewUsers(v){
     </tr>`).join("")}</tbody></table></div>`;
 }
 
-// ======== MODAL: เพิ่ม/แก้ไข ผู้ใช้งาน ========
-// สร้าง user_id อัตโนมัติจากบทบาท + timestamp
 function genUserId(role){
   const prefix = {admin:"adm",staff:"stf",dean:"dean",reviewer:"rev"}[role]||"usr";
   return prefix + Date.now().toString().slice(-5);
@@ -458,7 +578,7 @@ function showUserModal(existing){
     </div>
     <div class="modal-body">
       <div class="field"><label>บทบาท *</label>
-        <select id="u_role" onchange="updateAutoId(this)">
+        <select id="u_role">
           ${roles.map(r=>`<option value="${r.v}" data-label="${r.l}"${(u.role||"staff")===r.v?" selected":""}>${r.l}</option>`).join("")}
         </select>
       </div>
@@ -489,8 +609,6 @@ function showUserModal(existing){
   </div>`);
 }
 
-function updateAutoId(sel){ /* ไม่ต้องทำอะไร — id สร้างตอน save */ }
-
 async function saveUser(existingId){
   const btn   = document.getElementById("saveUserBtn");
   const errEl = document.getElementById("userErr");
@@ -503,7 +621,6 @@ async function saveUser(existingId){
   const sel   = document.getElementById("u_role");
   const roleLabel = sel.options[sel.selectedIndex].dataset.label || role;
 
-  // สร้าง id ใหม่ถ้าเป็นการเพิ่ม
   const id = existingId || genUserId(role);
 
   if(!name){ errEl.textContent="กรุณากรอกชื่อ-นามสกุล"; return; }
@@ -518,7 +635,7 @@ async function saveUser(existingId){
     if(!r.ok){ errEl.textContent=r.error||"บันทึกไม่สำเร็จ"; btn.classList.remove("saving"); btn.textContent=existingId?"บันทึกการแก้ไข":"เพิ่มผู้ใช้งาน"; return; }
     closeModal();
     S.users = (await api("listUsers")).data||[];
-    viewUsers(document.getElementById("view"));
+    if(S.page==="users") viewUsers(document.getElementById("view"));
   } catch(e){
     errEl.textContent=e.message;
     btn.classList.remove("saving");
@@ -532,39 +649,6 @@ async function deleteUser(userId, userName){
   const r = await api("deleteUser",{userId});
   if(r.ok){ S.users = (await api("listUsers")).data||[]; viewUsers(document.getElementById("view")); }
   else alert("ลบไม่สำเร็จ: "+(r.error||""));
-}
-
-function viewOverview(v){
-  if(!S.projects.length){ v.innerHTML=loading(); return; }
-  const P = S.projects;
-  const byStatus = {};
-  P.forEach(p=>byStatus[p.status]=(byStatus[p.status]||0)+1);
-  v.innerHTML = `
-    <div class="grid kpis" style="margin-bottom:16px">
-      ${kpi(P.length,"โครงการทั้งหมด")}
-      ${kpi(P.filter(p=>p.status==="ปิดโครงการ").length,"ปิดโครงการแล้ว","var(--green)")}
-      ${kpi(P.filter(p=>p.health==="ล่าช้า").length,"ล่าช้า","var(--red)")}
-      ${kpi(fmtBaht(S.budget.reduce((s,b)=>s+b.allocated,0))+" ฿","งบจัดสรรรวม")}
-    </div>
-    <div class="card" style="margin-bottom:14px">
-      <h3 style="margin-bottom:10px">งบประมาณรายปี</h3>
-      ${S.budget.map(b=>{
-        const pct = b.allocated?Math.round(b.committed/b.allocated*100):0;
-        return `<div style="margin-bottom:10px">
-          <div style="display:flex;justify-content:space-between">
-            <span><b>${b.year}</b></span>
-            <span class="muted">ผูกพัน ${fmtBaht(b.committed)} / ${fmtBaht(b.allocated)}</span>
-          </div>
-          <div class="bar"><i style="width:${pct}%"></i></div>
-        </div>`;}).join("")}
-    </div>
-    <div class="card">
-      <h3 style="margin-bottom:10px">สถานะโครงการ</h3>
-      ${Object.entries(byStatus).map(([s,n])=>`
-        <div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--line)">
-          ${statusBadge(s)}<b>${n}</b>
-        </div>`).join("")}
-    </div>`;
 }
 
 function viewMyReviews(v){
@@ -589,7 +673,7 @@ function viewMyReviews(v){
       onclick="openReviewDrawer('${p.id}')">
       <div style="display:flex;justify-content:space-between;align-items:start">
         <div style="flex:1;min-width:0">
-          <div style="font-weight:700;color:var(--oxblood)">${esc(p.id)}</div>
+          <div style="font-weight:700;color:var(--oxblood)">${esc(p.id)} ${p.projectNo ? '('+esc(p.projectNo)+')' : ''}</div>
           <div style="font-size:13px;margin:2px 0">${esc(p.title)}</div>
           <div class="muted" style="font-size:12px">${esc(p.pi)} · ${esc(p.dept)}</div>
         </div>
@@ -606,7 +690,6 @@ function viewMyReviews(v){
     </div>`).join("")}`;
 }
 
-// Drawer สำหรับ reviewer — เห็นรายละเอียดโครงการ + ฟอร์มประเมิน
 function openReviewDrawer(projectId){
   const p = S.projects.find(x=>x.id===projectId);
   if(!p) return;
@@ -618,13 +701,12 @@ function openReviewDrawer(projectId){
     <div style="display:flex;justify-content:space-between;align-items:start;gap:8px">
       <div style="flex:1;min-width:0">
         <h2 style="font-size:17px;color:var(--oxblood);line-height:1.4">${esc(p.title)}</h2>
-        <span class="muted">${esc(p.id)} · ${esc(p.dept)}</span>
+        <span class="muted">รหัสระบบ: ${esc(p.id)} ${p.projectNo ? '· เลขโครงการ: <b>'+esc(p.projectNo)+'</b>' : ''} · ${esc(p.dept)}</span>
       </div>
       <button class="btn ghost" style="padding:7px 12px;font-size:13px;flex-shrink:0" onclick="closeDrawer()">✕ ปิด</button>
     </div>
     <div style="margin-top:10px">${statusBadge(p.status)} ${healthBadge(p.health)}</div>
 
-    <!-- ส่วนประเมิน (เด่นชัดขึ้นมาก่อน) -->
     <div style="margin-top:18px;background:${alreadyDone?'#F0FFF6':'#FFFBF0'};border:2px solid ${alreadyDone?'var(--green)':'var(--amber)'};border-radius:12px;padding:16px">
       <h3 style="font-size:14px;color:${alreadyDone?'var(--green)':'var(--oxblood)'};margin-bottom:12px">
         ${alreadyDone?"✓ ผลการประเมินของคุณ":"📋 บันทึกผลการประเมิน"}
@@ -645,12 +727,8 @@ function openReviewDrawer(projectId){
           <textarea id="rv_note" rows="3" style="width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:8px;font-family:inherit;font-size:14px;resize:vertical" placeholder="ระบุข้อเสนอแนะ หรือเหตุผลที่ต้องแก้ไข (ถ้ามี)"></textarea>
         </div>
         <div style="display:flex;gap:10px">
-          <button class="btn green" style="flex:1;padding:11px" onclick="doSubmitReview('${p.id}','ผ่าน')">
-            ✓ ผ่าน
-          </button>
-          <button class="btn amber" style="flex:1;padding:11px" onclick="doSubmitReview('${p.id}','ให้แก้ไข')">
-            ✎ ให้แก้ไข
-          </button>
+          <button class="btn green" style="flex:1;padding:11px" onclick="doSubmitReview('${p.id}','ผ่าน')">✓ ผ่าน</button>
+          <button class="btn amber" style="flex:1;padding:11px" onclick="doSubmitReview('${p.id}','ให้แก้ไข')">✎ ให้แก้ไข</button>
         </div>
         <div id="rv_err" style="color:var(--red);font-size:12px;margin-top:6px"></div>
       `}
@@ -659,46 +737,18 @@ function openReviewDrawer(projectId){
     <div class="sect"><h3>ข้อมูลหัวหน้าโครงการ</h3>
       <div><b>${esc(p.pi)}</b></div>
       <div class="muted">
-        <a href="tel:${esc(p.piPhone)}">${esc(p.piPhone)}</a> ·
-        <a href="mailto:${esc(p.piEmail)}">${esc(p.piEmail)}</a>
-      </div>
-      <div class="row2" style="margin-top:8px">
-        <div><label>ปีงบประมาณ</label>${p.budgetYear}</div>
-        <div><label>ระยะเวลา</label>${p.durationMonths} เดือน</div>
-        <div><label>วันทำสัญญา</label>${fmtDate(p.contractDate)}</div>
-        <div><label>วงเงินรวม</label>${fmtBaht(p.total)} ฿</div>
+        <a href="tel:${esc(p.piPhone)}">${esc(p.piPhone)}</a> · <a href="mailto:${esc(p.piEmail)}">${esc(p.piEmail)}</a>
       </div>
     </div>
-
-    <div class="sect"><h3>งวดการจ่ายเงิน</h3>
-      <table><tbody>${(p.installments||[]).map(i=>`
-        <tr>
-          <td>งวดที่ ${i.no}</td>
-          <td>${fmtBaht(i.amount)} ฿</td>
-          <td>${i.paid
-            ? `<span class="pill" style="color:var(--green);border-color:var(--green)">จ่ายแล้ว</span>`
-            : `<span class="pill">รอจ่าย</span>`}</td>
-        </tr>`).join("")}</tbody></table>
-    </div>
-
-    ${(p.reviewers||[]).length>1?`<div class="sect"><h3>ผู้ประเมินทั้งหมด</h3>
-      ${p.reviewers.map(r=>`
-        <div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)">
-          <span style="font-weight:${r.name===me?'700':'400'}">${esc(r.name)}${r.name===me?' <span class="pill" style="font-size:10px">คุณ</span>':''}</span>
-          ${r.result
-            ? `<span class="pill" style="color:${r.result==='ผ่าน'?'var(--green)':'var(--amber)'};border-color:${r.result==='ผ่าน'?'var(--green)':'var(--amber)'}">${esc(r.result)}</span>`
-            : `<span class="pill">${esc(r.status)}</span>`}
-        </div>`).join("")}
-    </div>`:""}
-
+    
     ${(p.attachments||[]).length?`<div class="sect"><h3>เอกสารโครงการ</h3>
       ${p.attachments.map(a=>`
         <div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)">
           <span>📄 ${esc(a.name)}</span>
           <div style="display:flex;align-items:center;gap:8px">
-            <span class="muted" style="font-size:12px">${fmtDate(a.date)}</span>
+            <span class="muted" style="font-size:12px">${a.date ? fmtDate(a.date) : ''}</span>
             ${a.driveFileId
-              ? `<a href="https://drive.google.com/file/d/${esc(a.driveFileId)}/view" target="_blank"
+              ? `<a href="${a.driveFileId.includes('http') ? esc(a.driveFileId) : 'https://drive.google.com/file/d/'+esc(a.driveFileId)+'/view'}" target="_blank"
                   class="btn" style="padding:4px 10px;font-size:12px;text-decoration:none">เปิด</a>`
               : `<span class="muted" style="font-size:11px">ไม่มีลิงก์</span>`}
           </div>
@@ -717,49 +767,35 @@ async function doSubmitReview(projectId, result){
     errEl.textContent="กรุณาระบุหมายเหตุ/เหตุผลที่ต้องแก้ไข";
     return;
   }
-  // ปิดปุ่มชั่วคราว
-  document.querySelectorAll("#drawer .btn.green, #drawer .btn.amber").forEach(b=>{
-    b.disabled=true; b.style.opacity=".6";
-  });
+  document.querySelectorAll("#drawer .btn.green, #drawer .btn.amber").forEach(b=>{ b.disabled=true; b.style.opacity=".6"; });
   const r = await api("setEvaluation",{projectId,reviewerName:S.user.name,result,note});
-  if(r.ok){
-    await refresh();
-    openReviewDrawer(projectId); // reload drawer พร้อมผลใหม่
-  } else {
+  if(r.ok){ await refresh(); openReviewDrawer(projectId); } 
+  else {
     if(errEl) errEl.textContent="บันทึกไม่สำเร็จ: "+(r.error||"");
-    document.querySelectorAll("#drawer .btn.green, #drawer .btn.amber").forEach(b=>{
-      b.disabled=false; b.style.opacity="";
-    });
+    document.querySelectorAll("#drawer .btn.green, #drawer .btn.amber").forEach(b=>{ b.disabled=false; b.style.opacity=""; });
   }
 }
 
 function resetReviewForm(projectId){
-  // เปิด drawer ใหม่แต่บังคับให้ผลประเมินเป็น "รอประเมิน" ชั่วคราวในหน้า
-  // (ไม่แก้ใน Sheet จนกว่าจะกด submit)
   const p = S.projects.find(x=>x.id===projectId);
   if(!p) return;
   const me = S.user.name;
   const rev = (p.reviewers||[]).find(r=>r.name===me);
-  if(rev) rev.status = "รอประเมิน"; // เปลี่ยนเฉพาะ local state ชั่วคราว
+  if(rev) rev.status = "รอประเมิน"; 
   openReviewDrawer(projectId);
 }
 
-async function submitReview(projectId,result){
-  const note = prompt("หมายเหตุการประเมิน (ถ้ามี):")||"";
-  const r = await api("setEvaluation",{projectId,reviewerName:S.user.name,result,note});
-  if(r.ok){ await refresh(); } else alert("บันทึกไม่สำเร็จ: "+(r.error||""));
-}
-
-// ======== DRAWER ========
+// ======== DRAWER สำหรับดูข้อมูลโครงการ ========
 function openDrawer(id){
   const p = S.projects.find(x=>x.id===id);
   if(!p) return;
   const canEdit = ["admin","staff"].includes(S.user.role);
+  
   document.getElementById("drawer").innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:start;gap:8px">
       <div style="flex:1;min-width:0">
         <h2 style="font-size:17px;color:var(--oxblood);line-height:1.4">${esc(p.title)}</h2>
-        <span class="muted">${esc(p.id)} · ${esc(p.dept)}</span>
+        <span class="muted">รหัสระบบ: ${esc(p.id)} ${p.projectNo ? '· เลขโครงการ: <b>'+esc(p.projectNo)+'</b>' : ''} · ${esc(p.dept)}</span>
       </div>
       <div style="display:flex;gap:6px;flex-shrink:0">
         ${canEdit?`
@@ -775,8 +811,7 @@ function openDrawer(id){
     <div class="sect"><h3>ข้อมูลหัวหน้าโครงการ</h3>
       <div><b>${esc(p.pi)}</b></div>
       <div class="muted">
-        <a href="tel:${esc(p.piPhone)}">${esc(p.piPhone)}</a> ·
-        <a href="mailto:${esc(p.piEmail)}">${esc(p.piEmail)}</a>
+        <a href="tel:${esc(p.piPhone)}">${esc(p.piPhone)}</a> · <a href="mailto:${esc(p.piEmail)}">${esc(p.piEmail)}</a>
       </div>
       <div class="row2" style="margin-top:8px">
         <div><label>ปีงบประมาณ</label>${p.budgetYear}</div>
@@ -784,10 +819,6 @@ function openDrawer(id){
         <div><label>วันทำสัญญา</label>${fmtDate(p.contractDate)}</div>
         <div><label>วงเงินรวม</label>${fmtBaht(p.total)} ฿</div>
       </div>
-      ${p.milestone?`<div class="note" style="margin-top:10px">
-        ⏰ ${esc(p.milestone.label)} — ${fmtDate(p.milestone.date)}
-        (เหลือ ${p.milestone.daysLeft} วัน)
-      </div>`:""}
     </div>
 
     <div class="sect"><h3>การจ่ายเงิน 3 งวด</h3>
@@ -801,18 +832,8 @@ function openDrawer(id){
           ${canEdit?`<td><button class="btn ghost" style="padding:4px 9px;font-size:11px"
             onclick="togglePayment('${p.id}',${i.no},${i.paid})">${i.paid?"ยกเลิก":"✓ บันทึกจ่าย"}</button></td>`:"<td></td>"}
         </tr>`).join("")}</tbody></table>
-      <div class="muted" style="margin-top:6px">
-        เบิกจ่ายแล้ว ${fmtBaht(p.paid)} / คงเหลือ ${fmtBaht(p.remaining)} ฿
-      </div>
+      <div class="muted" style="margin-top:6px">เบิกจ่ายแล้ว ${fmtBaht(p.paid)} / คงเหลือ ${fmtBaht(p.remaining)} ฿</div>
     </div>
-
-    ${p.refund?`<div class="sect"><h3>การคืนเงิน</h3>
-      <div class="row2">
-        <div><label>ต้องคืน</label>${fmtBaht(p.refund.required)} ฿</div>
-        <div><label>คืนแล้ว</label>${fmtBaht(p.refund.returned)} ฿</div>
-        <div><label>คงค้าง</label><b style="color:var(--red)">${fmtBaht(p.refund.required-p.refund.returned)} ฿</b></div>
-        <div><label>กำหนดคืน</label>${fmtDate(p.refund.deadline)}</div>
-      </div></div>`:""}
 
     ${(p.reviewers||[]).length?`<div class="sect"><h3>ผู้ประเมิน</h3>
       ${p.reviewers.map(r=>`
@@ -828,11 +849,17 @@ function openDrawer(id){
 
     ${(p.attachments||[]).length?`<div class="sect"><h3>เอกสารแนบ</h3>
       ${p.attachments.map(a=>`
-        <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)">
-          <span>📄 ${esc(a.name)}</span>
-          <span class="muted" style="font-size:12px">${esc(a.by)} · ${fmtDate(a.date)}</span>
+        <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)">
+          <div style="flex:1; padding-right:10px;">
+             📄 ${esc(a.name)}<br>
+             <span class="muted" style="font-size:11px">${a.date ? fmtDate(a.date) : ''}</span>
+          </div>
+          ${a.driveFileId
+            ? `<a href="${a.driveFileId.includes('http') ? esc(a.driveFileId) : 'https://drive.google.com/file/d/'+esc(a.driveFileId)+'/view'}" target="_blank"
+                class="btn" style="padding:4px 10px;font-size:12px;text-decoration:none;align-self:center;">เปิดเอกสาร</a>`
+            : `<span class="muted" style="font-size:11px;align-self:center;">ไม่มีลิงก์</span>`}
         </div>`).join("")}
-    </div>`:""}
+    </div>`:`<div class="sect"><h3>เอกสารแนบ</h3><p class="muted">ไม่มีเอกสาร</p></div>`}
   `;
   document.getElementById("scrim").classList.remove("hidden");
   document.getElementById("drawer").classList.remove("hidden");
@@ -875,6 +902,7 @@ function showAddProject(existing){
   const statuses = ["ทำสัญญาแล้ว","รายงานความก้าวหน้าครั้งที่ 1","ส่งเล่มสมบูรณ์","รอการประเมิน","ปิดโครงการ","ยุติโครงการ","รอคืนเงิน"];
   const inst = p.installments || [{no:1,amount:"",paid:false,paidDate:""},{no:2,amount:"",paid:false,paidDate:""},{no:3,amount:"",paid:false,paidDate:""}];
   const revs = p.reviewers || [];
+  const atts = p.attachments || [];
 
   openModal(`<div class="modal">
     <div class="modal-header">
@@ -884,19 +912,29 @@ function showAddProject(existing){
     <div class="modal-body">
 
       <div class="section-label">ข้อมูลโครงการ</div>
+      <div class="field-row">
+        <div>
+          <label>เลขโครงการ (เช่น SOCANTH 001/2567)</label>
+          <input id="f_projectNo" value="${esc(p.projectNo||"")}" placeholder="SOCANTH 001/2567"/>
+        </div>
+        <div>
+          <label>รหัสระบบ (สร้างให้อัตโนมัติ)</label>
+          <input value="${esc(p.id||"ระบบจะสร้างให้อัตโนมัติ")}" disabled style="background:var(--ivory);color:var(--muted);"/>
+        </div>
+      </div>
       <div class="field">
         <label>ชื่อโครงการ *</label>
         <input id="f_title" value="${esc(p.title||"")}" placeholder="ชื่อโครงการวิจัย"/>
       </div>
       <div class="field-row">
         <div><label>ปีงบประมาณ (พ.ศ.) *</label>
-          <input id="f_year" type="number" value="${p.budgetYear||2569}" placeholder="2569"/></div>
+          <input id="f_year" type="number" value="${p.budgetYear||(new Date().getFullYear()+543)}" placeholder="2569"/></div>
         <div><label>ระยะเวลา (เดือน) *</label>
           <input id="f_duration" type="number" value="${p.durationMonths||12}" placeholder="12"/></div>
       </div>
       <div class="field-row">
         <div><label>วันทำสัญญา *</label>
-          <input id="f_contract" type="date" value="${p.contractDate||""}"/></div>
+          <input id="f_contract" type="date" value="${toInputDate(p.contractDate)}"/></div>
         <div><label>วงเงินรวม (บาท) *</label>
           <input id="f_total" type="number" value="${p.total||""}" placeholder="500000"/></div>
       </div>
@@ -931,12 +969,22 @@ function showAddProject(existing){
               <option value="true"${i.paid?" selected":""}>จ่ายแล้ว</option>
             </select></div>
           <div><label>วันที่จ่าย</label>
-            <input id="f_inst${idx}_date" type="date" value="${i.paidDate||""}"/></div>
+            <input id="f_inst${idx}_date" type="date" value="${toInputDate(i.paidDate)}"/></div>
         </div>`).join("")}
 
       <div class="section-label">ผู้ประเมิน (สูงสุด 3 ท่าน)</div>
       <div id="reviewerList">${renderReviewerFields(revs)}</div>
       <button class="btn ghost" style="width:100%;margin-top:4px" onclick="addReviewerField()" id="addRevBtn">+ เพิ่มผู้ประเมิน</button>
+
+      <div class="section-label">เอกสารแนบ</div>
+      ${atts.length > 0 ? `
+        <div style="margin-bottom:10px; padding:10px; background:var(--ivory); border-radius:8px;">
+          <div style="font-weight:600; font-size:12px; color:var(--muted); margin-bottom:6px;">ไฟล์เดิมที่บันทึกไว้แล้ว</div>
+          ${atts.map(a=>`<div style="font-size:13px; margin-bottom:4px;">📄 ${esc(a.name)}</div>`).join("")}
+        </div>
+      ` : ''}
+      <div id="attachmentList"></div>
+      <button class="btn ghost" style="width:100%;margin-top:4px" onclick="addAttachmentField()">+ เลือกไฟล์อัปโหลดใหม่</button>
 
     </div>
     <div class="modal-footer">
@@ -948,43 +996,123 @@ function showAddProject(existing){
 }
 
 function renderReviewerFields(revs){
-  return revs.map((r,i)=>`
+  const reviewerUsers = S.users.filter(u => u.role === 'reviewer');
+
+  return revs.map((r,i)=>{
+    const userOptions = `<option value="">-- เลือกอาจารย์ผู้ประเมิน --</option>` +
+      reviewerUsers.map(u => `<option value="${esc(u.name)}"${u.name===r.name?' selected':''}>${esc(u.name)}</option>`).join("");
+    
+    return `
     <div class="reviewer-card" id="rev_${i}">
       <div class="rc-head">ผู้ประเมินท่านที่ ${i+1}
         <button class="btn-icon" onclick="removeReviewer(${i})">✕ ลบ</button>
       </div>
-      <div class="field-row3">
-        <div style="grid-column:span 3"><label>ชื่อ-นามสกุล</label>
-          <input class="rv-name" value="${esc(r.name||"")}" placeholder="ศ.ดร. ชื่อ นามสกุล"/></div>
-        <div><label>เบอร์โทร</label><input class="rv-phone" value="${esc(r.phone||"")}" placeholder="081-000-0000"/></div>
-        <div style="grid-column:span 2"><label>อีเมล</label><input class="rv-email" value="${esc(r.email||"")}" placeholder="name@univ.ac.th"/></div>
+      <div class="field" style="margin-bottom:0">
+        <label>ชื่อ-นามสกุล (เลือกจากระบบ)</label>
+        <div style="display:flex; gap:8px;">
+          <select class="rv-name" style="flex:1;">
+             ${userOptions}
+          </select>
+          <button class="btn ghost" style="padding:0 12px; white-space:nowrap;" onclick="quickAddReviewer(this, event)">+ เพิ่มรายชื่อใหม่</button>
+        </div>
       </div>
-    </div>`).join("");
+    </div>`;
+  }).join("");
+}
+
+async function quickAddReviewer(btn, event) {
+    if(event) event.preventDefault();
+    const name = prompt("ระบุ ชื่อ-นามสกุล ของอาจารย์ผู้ประเมินใหม่:");
+    if(!name || !name.trim()) return;
+    
+    btn.textContent = "กำลังเพิ่ม...";
+    btn.disabled = true;
+    
+    const role = "reviewer";
+    const id = genUserId(role);
+    const payload = { id, name: name.trim(), role, roleLabel: "อาจารย์ผู้ประเมิน", phone: "", email: "" };
+    
+    try {
+        const r = await api("upsertUser", payload);
+        if(r.ok) {
+            S.users = (await api("listUsers")).data||[];
+            const selects = document.querySelectorAll(".rv-name");
+            const reviewerUsers = S.users.filter(u => u.role === 'reviewer');
+            
+            selects.forEach(sel => {
+                const currentVal = sel.value;
+                sel.innerHTML = `<option value="">-- เลือกอาจารย์ผู้ประเมิน --</option>` + 
+                    reviewerUsers.map(u => `<option value="${esc(u.name)}">${esc(u.name)}</option>`).join("");
+                sel.value = currentVal;
+            });
+            
+            const currentSelect = btn.previousElementSibling;
+            currentSelect.value = name.trim();
+        } else {
+            alert("เพิ่มรายชื่อไม่สำเร็จ: " + (r.error||""));
+        }
+    } catch(e) {
+        alert("เกิดข้อผิดพลาด: " + e.message);
+    }
+    
+    btn.textContent = "+ เพิ่มรายชื่อใหม่";
+    btn.disabled = false;
 }
 
 function addReviewerField(){
   const list = document.getElementById("reviewerList");
   const current = list.querySelectorAll(".reviewer-card").length;
   if(current >= 3){ alert("เพิ่มผู้ประเมินได้สูงสุด 3 ท่าน"); return; }
+  
   const div = document.createElement("div");
-  div.innerHTML = renderReviewerFields([{name:"",phone:"",email:""}]).replace('id="rev_0"',`id="rev_${current}"`).replace("removeReviewer(0)",`removeReviewer(${current})`).replace("ท่านที่ 1",`ท่านที่ ${current+1}`);
+  const reviewerUsers = S.users.filter(u => u.role === 'reviewer');
+  const userOptions = `<option value="">-- เลือกอาจารย์ผู้ประเมิน --</option>` +
+    reviewerUsers.map(u => `<option value="${esc(u.name)}">${esc(u.name)}</option>`).join("");
+    
+  div.innerHTML = `
+    <div class="reviewer-card" id="rev_${current}">
+      <div class="rc-head">ผู้ประเมินท่านที่ ${current+1}
+        <button class="btn-icon" onclick="removeReviewer(${current})">✕ ลบ</button>
+      </div>
+      <div class="field" style="margin-bottom:0">
+        <label>ชื่อ-นามสกุล (เลือกจากระบบ)</label>
+        <div style="display:flex; gap:8px;">
+          <select class="rv-name" style="flex:1;">
+             ${userOptions}
+          </select>
+          <button class="btn ghost" style="padding:0 12px; white-space:nowrap;" onclick="quickAddReviewer(this, event)">+ เพิ่มรายชื่อใหม่</button>
+        </div>
+      </div>
+    </div>`;
+    
   list.appendChild(div.firstElementChild);
-  if(list.querySelectorAll(".reviewer-card").length >= 3)
-    document.getElementById("addRevBtn").style.display="none";
+  if(list.querySelectorAll(".reviewer-card").length >= 3) document.getElementById("addRevBtn").style.display="none";
 }
 
 function removeReviewer(idx){
   const el = document.getElementById(`rev_${idx}`);
   if(el) el.remove();
   document.getElementById("addRevBtn").style.display="";
-  // re-number
   document.querySelectorAll(".reviewer-card").forEach((c,i)=>{
     c.id=`rev_${i}`;
-    const h=c.querySelector(".rc-head");
-    h.childNodes[0].textContent=`ผู้ประเมินท่านที่ ${i+1} `;
-    const btn=c.querySelector(".btn-icon");
-    btn.setAttribute("onclick",`removeReviewer(${i})`);
+    c.querySelector(".rc-head").childNodes[0].textContent=`ผู้ประเมินท่านที่ ${i+1} `;
+    c.querySelector(".btn-icon").setAttribute("onclick",`removeReviewer(${i})`);
   });
+}
+
+function addAttachmentField(){
+  const list = document.getElementById("attachmentList");
+  const div = document.createElement("div");
+  div.className = "reviewer-card attachment-card";
+  div.innerHTML = `
+    <div class="rc-head">อัปโหลดไฟล์เอกสารใหม่
+      <button class="btn-icon" onclick="this.closest('.attachment-card').remove()">✕ ลบ</button>
+    </div>
+    <div class="field" style="margin-bottom:0">
+      <input type="file" class="att-file" style="width:100%; padding:6px; background:#fff; border:1px solid var(--line); border-radius:8px;" />
+    </div>
+  `;
+  list.appendChild(div);
 }
 
 async function saveProject(existingId){
@@ -992,6 +1120,7 @@ async function saveProject(existingId){
   const errEl = document.getElementById("formErr");
   errEl.textContent = "";
 
+  const projectNo = document.getElementById("f_projectNo").value.trim();
   const title    = document.getElementById("f_title").value.trim();
   const pi       = document.getElementById("f_pi").value.trim();
   const year     = Number(document.getElementById("f_year").value);
@@ -1003,13 +1132,11 @@ async function saveProject(existingId){
   const piPhone  = document.getElementById("f_phone").value.trim();
   const piEmail  = document.getElementById("f_email").value.trim();
 
-  // Validate
   if(!title){ errEl.textContent="กรุณากรอกชื่อโครงการ"; return; }
   if(!pi)   { errEl.textContent="กรุณากรอกชื่อหัวหน้าโครงการ"; return; }
   if(!contract){ errEl.textContent="กรุณาเลือกวันทำสัญญา"; return; }
   if(!total){ errEl.textContent="กรุณากรอกวงเงินรวม"; return; }
 
-  // Installments
   const installments = [0,1,2].map(idx=>({
     no: idx+1,
     amount: Number(document.getElementById(`f_inst${idx}_amt`).value)||0,
@@ -1017,28 +1144,52 @@ async function saveProject(existingId){
     paidDate: document.getElementById(`f_inst${idx}_date`).value||""
   }));
 
-  // Reviewers
   const reviewers = [];
-  document.querySelectorAll(".reviewer-card").forEach(card=>{
+  document.querySelectorAll(".reviewer-card:not(.attachment-card)").forEach(card=>{
     const name = card.querySelector(".rv-name").value.trim();
-    if(name) reviewers.push({
-      name, status:"รอประเมิน",
-      phone: card.querySelector(".rv-phone").value.trim(),
-      email: card.querySelector(".rv-email").value.trim()
-    });
+    if(name) {
+      const user = S.users.find(u => u.name === name);
+      reviewers.push({
+        name, 
+        status:"รอประเมิน",
+        phone: user ? user.phone : "",
+        email: user ? user.email : ""
+      });
+    }
   });
 
-  const payload = { title, pi, piPhone, piEmail, dept, budgetYear:year,
+  const payload = { projectNo, title, pi, piPhone, piEmail, dept, budgetYear:year,
     total, contractDate:contract, durationMonths:duration, status, installments, reviewers };
   if(existingId) payload.id = existingId;
 
   btn.classList.add("saving");
-  btn.textContent = "กำลังบันทึก...";
+  btn.textContent = "กำลังบันทึกข้อมูลหลัก...";
 
   try {
     const action = existingId ? "updateProject" : "createProject";
     const r = await api(action, payload);
     if(!r.ok){ errEl.textContent = r.error||"บันทึกไม่สำเร็จ"; btn.classList.remove("saving"); btn.textContent=existingId?"บันทึกการแก้ไข":"สร้างโครงการ"; return; }
+    
+    const projectId = existingId || r.id; 
+
+    const fileInputs = document.querySelectorAll(".att-file");
+    let uploadCount = 0;
+    
+    for (let i = 0; i < fileInputs.length; i++) {
+      const file = fileInputs[i].files[0];
+      if (file) {
+        btn.textContent = `กำลังอัปโหลดไฟล์ (${uploadCount + 1}/${fileInputs.length})...`;
+        const base64Str = await getBase64(file);
+        const upRes = await api("uploadFile", {
+          projectId: projectId,
+          fileName: file.name,
+          mimeType: file.type || "application/octet-stream",
+          base64: base64Str
+        });
+        if (upRes.ok) uploadCount++;
+      }
+    }
+
     closeModal();
     await refresh();
   } catch(e){
@@ -1048,7 +1199,6 @@ async function saveProject(existingId){
   }
 }
 
-// ======== MODAL: เพิ่ม/แก้ไข ปีงบประมาณ ========
 function showAddBudget(existing){
   const b = existing || {};
   openModal(`<div class="modal" style="max-width:400px">
@@ -1087,7 +1237,6 @@ function showAddBudget(existing){
     </div>
   </div>`);
 
-  // live preview คงเหลือ
   if(b.year){
     document.getElementById("b_amount").addEventListener("input", e=>{
       const rem = Number(e.target.value||0) - (b.committed||0);
@@ -1095,7 +1244,6 @@ function showAddBudget(existing){
       el.textContent = fmtBaht(rem) + " ฿";
       el.style.color = rem < 0 ? "var(--red)" : "var(--green)";
     });
-    // trigger ครั้งแรก
     document.getElementById("b_amount").dispatchEvent(new Event("input"));
   }
 }

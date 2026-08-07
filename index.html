@@ -13,6 +13,7 @@
     --ivory:#FAF7F0;--paper:#FFFFFF;--ink:#1F2933;--muted:#6B7280;
     --line:#E3DCCB;--oxblood:#7B2D2D;--blue:#2B5F8A;--amber:#C98A12;
     --green:#2E7D5B;--red:#C0392B;--grey:#6B7280;--violet:#5B4B8A;
+    --slate:#8BA3B2;
   }
   *{box-sizing:border-box;}
   body{margin:0;font-family:"IBM Plex Sans Thai",sans-serif;background:var(--ivory);color:var(--ink);font-size:14px;}
@@ -37,7 +38,7 @@
   .quick{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px;}
   .quick button{background:var(--ivory);border:1px solid var(--line);color:var(--ink);padding:8px;font-size:12px;font-weight:600;}
   
-  /* App shell (ปรับความสูงให้พอดีจอ และเพิ่ม Scrollbar ให้เนื้อหา) */
+  /* App shell */
   #app{display:grid;grid-template-columns:230px 1fr;height:100vh;}
   #side{background:#22303C;color:#D7DEE4;padding:18px 12px;display:flex;flex-direction:column;overflow-y:auto;}
   #side h2{color:#fff;font-size:16px;padding:0 8px 14px;}
@@ -163,14 +164,25 @@ const toInputDate = s => {
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 };
 
+// อัปเดตสีสำหรับแสดงผลในกราฟให้เป็น HEX Code โดยตรง เพื่อแก้ปัญหาสีดำใน Chart.js
 const STATUS_COLOR = {
-  "ทำสัญญาแล้ว":"#2B5F8A","รายงานความก้าวหน้าครั้งที่ 1":"#1C4366",
-  "ส่งเล่มสมบูรณ์":"var(--violet)","รอการประเมิน":"var(--amber)",
-  "ปิดโครงการ":"var(--green)","ยุติโครงการ":"var(--grey)","รอคืนเงิน":"var(--red)"
+  "ทำสัญญาแล้ว":"#2B5F8A",
+  "รายงานความก้าวหน้าครั้งที่ 1":"#1C4366",
+  "ส่งเล่มสมบูรณ์":"#5B4B8A",
+  "รอการประเมิน":"#C98A12",
+  "ปิดโครงการ":"#2E7D5B",
+  "ยุติโครงการ":"#8BA3B2",
+  "รอคืนเงิน":"#C0392B"
 };
-const HEALTH_COLOR = {"ปกติ":"#2E7D5B","ใกล้กำหนด":"var(--amber)","ล่าช้า":"#C0392B","เสร็จสิ้น":"var(--grey)"};
-const statusBadge = s => `<span class="badge" style="background:${STATUS_COLOR[s]||'var(--grey)'}">${esc(s)}</span>`;
-const healthBadge = h => `<span class="pill" style="color:${HEALTH_COLOR[h]||'var(--grey)'};border-color:${HEALTH_COLOR[h]||'var(--grey)'}">${esc(h)}</span>`;
+const HEALTH_COLOR = {
+  "ปกติ":"#2E7D5B",
+  "ใกล้กำหนด":"#C98A12",
+  "ล่าช้า":"#C0392B",
+  "เสร็จสิ้น":"#8BA3B2"
+};
+
+const statusBadge = s => `<span class="badge" style="background:${STATUS_COLOR[s]||'#8BA3B2'}">${esc(s)}</span>`;
+const healthBadge = h => `<span class="pill" style="color:${HEALTH_COLOR[h]||'#8BA3B2'};border-color:${HEALTH_COLOR[h]||'#8BA3B2'}">${esc(h)}</span>`;
 const kpi = (v,l,c) => `<div class="card kpi"><div class="v" style="color:${c||'var(--ink)'}">${v}</div><div class="l">${l}</div></div>`;
 const loading = () => `<div class="loading"><div class="spinner"></div>กำลังโหลด...</div>`;
 
@@ -452,7 +464,7 @@ function renderDeanDashboard() {
                         <td>${statusBadge(s)}</td>
                         <td><b>${n}</b></td>
                         <td>${pct}%</td>
-                        <td><div class="bar" style="background:var(--ivory);"><i style="width:${pct}%; background:${STATUS_COLOR[s]||'var(--blue)'}"></i></div></td>
+                        <td><div class="bar" style="background:var(--ivory);"><i style="width:${pct}%; background:${STATUS_COLOR[s]||'var(--slate)'}"></i></div></td>
                     </tr>`;
                 }).join("")}
             </tbody>
@@ -545,7 +557,7 @@ function viewUsers(v){
     <tr>
       <td><b>${esc(u.id)}</b></td>
       <td>${esc(u.name)}</td>
-      <td><span class="badge" style="background:${ROLE_COLOR[u.role]||'var(--grey)'}">${esc(u.roleLabel)}</span></td>
+      <td><span class="badge" style="background:${ROLE_COLOR[u.role]||'var(--slate)'}">${esc(u.roleLabel)}</span></td>
       <td><a href="mailto:${esc(u.email)}">${esc(u.email)}</a></td>
       <td>${esc(u.phone)}</td>
       <td style="white-space:nowrap">
@@ -557,11 +569,28 @@ function viewUsers(v){
     </tr>`).join("")}</tbody></table></div>`;
 }
 
-function genUserId(role){
-  const prefix = {admin:"adm",staff:"stf",dean:"dean",reviewer:"rev"}[role]||"usr";
-  return prefix + Date.now().toString().slice(-5);
+// ======== MODAL ENGINE (รองรับ Modal ซ้อนกัน) ========
+function openModal(html){
+  let el = document.getElementById("modalRoot");
+  if(!el){ el=document.createElement("div"); el.id="modalRoot"; document.body.appendChild(el); }
+  el.innerHTML = `<div class="modal-backdrop" style="z-index:20;" onclick="if(event.target===this)closeModal()">${html}</div>`;
+}
+function closeModal(){
+  const el = document.getElementById("modalRoot");
+  if(el) el.innerHTML = "";
 }
 
+function openModal2(html){
+  let el = document.getElementById("modalRoot2");
+  if(!el){ el=document.createElement("div"); el.id="modalRoot2"; document.body.appendChild(el); }
+  el.innerHTML = `<div class="modal-backdrop" style="z-index:30;" onclick="if(event.target===this)closeModal2()">${html}</div>`;
+}
+function closeModal2(){
+  const el = document.getElementById("modalRoot2");
+  if(el) el.innerHTML = "";
+}
+
+// ======== MODAL: เพิ่ม/แก้ไข ผู้ใช้งาน ========
 function showUserModal(existing){
   const u = existing || {};
   const isEdit = !!u.id;
@@ -582,6 +611,9 @@ function showUserModal(existing){
           ${roles.map(r=>`<option value="${r.v}" data-label="${r.l}"${(u.role||"staff")===r.v?" selected":""}>${r.l}</option>`).join("")}
         </select>
       </div>
+      <div class="field"><label>รหัสผู้ใช้งาน (User ID) *</label>
+        <input id="u_id" value="${esc(u.id||"")}" ${isEdit ? "readonly style='background:var(--ivory);color:var(--muted)'" : "placeholder='ตั้งรหัสผู้ใช้งาน'"}/>
+      </div>
       <div class="field"><label>ชื่อ-นามสกุล *</label>
         <input id="u_name" value="${esc(u.name||"")}" placeholder="ชื่อ นามสกุล"/>
       </div>
@@ -593,13 +625,11 @@ function showUserModal(existing){
           <input id="u_email" type="email" value="${esc(u.email||"")}" placeholder="name@univ.ac.th"/>
         </div>
       </div>
-      <div class="field">
+      <div class="field" style="margin-bottom:0">
         <label>${isEdit?"รหัสผ่านใหม่ (เว้นว่างถ้าไม่เปลี่ยน)":"รหัสผ่าน *"}</label>
         <input id="u_pwd" type="password" placeholder="${isEdit?"เว้นว่างถ้าไม่เปลี่ยน":"ตั้งรหัสผ่านเริ่มต้น"}"/>
       </div>
-      ${isEdit
-        ? `<div class="note" style="margin:4px 0 0">รหัสผู้ใช้: <b>${esc(u.id)}</b></div>`
-        : `<div class="note" style="margin:4px 0 0">รหัสผู้ใช้จะถูกสร้างอัตโนมัติเมื่อบันทึก</div>`}
+      <div class="note" style="margin:6px 0 0">หาก User ต้องการเปลี่ยน Password ให้แจ้ง admin</div>
     </div>
     <div class="modal-footer">
       <div id="userErr" style="color:var(--red);font-size:12px;margin-right:auto;align-self:center"></div>
@@ -613,6 +643,8 @@ async function saveUser(existingId){
   const btn   = document.getElementById("saveUserBtn");
   const errEl = document.getElementById("userErr");
   errEl.textContent = "";
+  
+  const id    = existingId || document.getElementById("u_id").value.trim();
   const name  = document.getElementById("u_name").value.trim();
   const role  = document.getElementById("u_role").value;
   const phone = document.getElementById("u_phone").value.trim();
@@ -621,8 +653,7 @@ async function saveUser(existingId){
   const sel   = document.getElementById("u_role");
   const roleLabel = sel.options[sel.selectedIndex].dataset.label || role;
 
-  const id = existingId || genUserId(role);
-
+  if(!id){ errEl.textContent="กรุณากรอกรหัสผู้ใช้งาน"; return; }
   if(!name){ errEl.textContent="กรุณากรอกชื่อ-นามสกุล"; return; }
   if(!existingId && !pwd){ errEl.textContent="กรุณากรอกรหัสผ่าน"; return; }
 
@@ -884,17 +915,6 @@ function closeDrawer(){
   document.getElementById("drawer").classList.add("hidden");
 }
 
-// ======== MODAL ENGINE ========
-function openModal(html){
-  let el = document.getElementById("modalRoot");
-  if(!el){ el=document.createElement("div"); el.id="modalRoot"; document.body.appendChild(el); }
-  el.innerHTML = `<div class="modal-backdrop" onclick="if(event.target===this)closeModal()">${html}</div>`;
-}
-function closeModal(){
-  const el = document.getElementById("modalRoot");
-  if(el) el.innerHTML = "";
-}
-
 // ======== MODAL: เพิ่ม/แก้ไข โครงการ ========
 function showAddProject(existing){
   const p = existing || {};
@@ -1020,43 +1040,92 @@ function renderReviewerFields(revs){
   }).join("");
 }
 
-async function quickAddReviewer(btn, event) {
-    if(event) event.preventDefault();
-    const name = prompt("ระบุ ชื่อ-นามสกุล ของอาจารย์ผู้ประเมินใหม่:");
-    if(!name || !name.trim()) return;
-    
-    btn.textContent = "กำลังเพิ่ม...";
-    btn.disabled = true;
-    
-    const role = "reviewer";
-    const id = genUserId(role);
-    const payload = { id, name: name.trim(), role, roleLabel: "อาจารย์ผู้ประเมิน", phone: "", email: "" };
-    
-    try {
-        const r = await api("upsertUser", payload);
-        if(r.ok) {
-            S.users = (await api("listUsers")).data||[];
-            const selects = document.querySelectorAll(".rv-name");
-            const reviewerUsers = S.users.filter(u => u.role === 'reviewer');
-            
-            selects.forEach(sel => {
-                const currentVal = sel.value;
-                sel.innerHTML = `<option value="">-- เลือกอาจารย์ผู้ประเมิน --</option>` + 
-                    reviewerUsers.map(u => `<option value="${esc(u.name)}">${esc(u.name)}</option>`).join("");
-                sel.value = currentVal;
-            });
-            
-            const currentSelect = btn.previousElementSibling;
-            currentSelect.value = name.trim();
-        } else {
-            alert("เพิ่มรายชื่อไม่สำเร็จ: " + (r.error||""));
-        }
-    } catch(e) {
-        alert("เกิดข้อผิดพลาด: " + e.message);
+// ======== เพิ่มผู้ประเมินด่วนผ่าน Modal แบบซ้อน ========
+function quickAddReviewer(btn, event) {
+  if(event) event.preventDefault();
+  window._currentQuickAddBtn = btn;
+  
+  openModal2(`<div class="modal" style="max-width:460px">
+    <div class="modal-header">
+      <h2>+ เพิ่มอาจารย์ผู้ประเมินใหม่</h2>
+      <button class="btn ghost" style="padding:6px 12px" onclick="closeModal2()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="field"><label>รหัสผู้ใช้งาน (User ID) *</label>
+        <input id="qr_id" placeholder="ตั้งรหัสผู้ใช้งาน"/>
+      </div>
+      <div class="field"><label>ชื่อ-นามสกุล *</label>
+        <input id="qr_name" placeholder="ชื่อ นามสกุล"/>
+      </div>
+      <div class="field-row">
+        <div><label>เบอร์โทร</label>
+          <input id="qr_phone" placeholder="081-234-5678"/>
+        </div>
+        <div><label>อีเมล</label>
+          <input id="qr_email" type="email" placeholder="name@univ.ac.th"/>
+        </div>
+      </div>
+      <div class="field" style="margin-bottom:0">
+        <label>รหัสผ่าน *</label>
+        <input id="qr_pwd" type="password" placeholder="ตั้งรหัสผ่านเริ่มต้น"/>
+      </div>
+      <div class="note" style="margin:6px 0 0">หาก User ต้องการเปลี่ยน Password ให้แจ้ง admin</div>
+    </div>
+    <div class="modal-footer">
+      <div id="qrErr" style="color:var(--red);font-size:12px;margin-right:auto;align-self:center"></div>
+      <button class="btn ghost" onclick="closeModal2()">ยกเลิก</button>
+      <button class="btn" id="saveQrBtn" onclick="saveQuickReviewer()">เพิ่มรายชื่อ</button>
+    </div>
+  </div>`);
+}
+
+async function saveQuickReviewer() {
+  const btn = document.getElementById("saveQrBtn");
+  const errEl = document.getElementById("qrErr");
+  errEl.textContent = "";
+  
+  const id = document.getElementById("qr_id").value.trim();
+  const name = document.getElementById("qr_name").value.trim();
+  const phone = document.getElementById("qr_phone").value.trim();
+  const email = document.getElementById("qr_email").value.trim();
+  const pwd = document.getElementById("qr_pwd").value;
+  
+  if(!id) { errEl.textContent="กรุณากรอกรหัสผู้ใช้งาน"; return; }
+  if(!name) { errEl.textContent="กรุณากรอกชื่อ-นามสกุล"; return; }
+  if(!pwd) { errEl.textContent="กรุณากรอกรหัสผ่าน"; return; }
+  
+  const role = "reviewer";
+  const payload = { id, name, role, roleLabel: "อาจารย์ผู้ประเมิน", phone, email, password: pwd };
+  
+  btn.classList.add("saving"); btn.textContent = "กำลังบันทึก...";
+  
+  try {
+    const r = await api("upsertUser", payload);
+    if(r.ok) {
+      S.users = (await api("listUsers")).data||[];
+      
+      const selects = document.querySelectorAll(".rv-name");
+      const reviewerUsers = S.users.filter(u => u.role === 'reviewer');
+      
+      selects.forEach(sel => {
+        const currentVal = sel.value;
+        sel.innerHTML = `<option value="">-- เลือกอาจารย์ผู้ประเมิน --</option>` + 
+          reviewerUsers.map(u => `<option value="${esc(u.name)}">${esc(u.name)}</option>`).join("");
+        sel.value = currentVal;
+      });
+      
+      if(window._currentQuickAddBtn) {
+        const currentSelect = window._currentQuickAddBtn.previousElementSibling;
+        currentSelect.value = name;
+      }
+      closeModal2();
+    } else {
+      errEl.textContent = "บันทึกไม่สำเร็จ: " + (r.error||"");
     }
-    
-    btn.textContent = "+ เพิ่มรายชื่อใหม่";
-    btn.disabled = false;
+  } catch(e) {
+    errEl.textContent = "เกิดข้อผิดพลาด: " + e.message;
+  }
+  btn.classList.remove("saving"); btn.textContent = "เพิ่มรายชื่อ";
 }
 
 function addReviewerField(){
